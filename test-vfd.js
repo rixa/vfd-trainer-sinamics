@@ -12,13 +12,27 @@ function check(name, cond, extra) {
 check('no external <script src> (single file, light)', !/<script[^>]+src\s*=/i.test(html));
 check('no Three.js reference', !/three\.js/i.test(html));
 check('disclaimer bukan software resmi Siemens', html.includes('Bukan software resmi Siemens'));
-check('all 3 tabs present', ['tab-belajar', 'tab-simulasi', 'tab-parameter'].every(id => html.includes('id="' + id + '"')));
+check('all 3 tabs present', ['tab-introduction', 'tab-simulasi', 'tab-parameter'].every(id => html.includes('id="' + id + '"')));
 ['P1080', 'P1082', 'P1120', 'P1121', 'P0304', 'P0305', 'P0307', 'P0310', 'P0311'].forEach(p => check('parameter ' + p + ' present', html.includes(p)));
 check('fault codes F0001/F0002 present', html.includes('F0001') && html.includes('F0002'));
 
 const dom = new JSDOM(html, { url: 'https://rixa.github.io/vfd-trainer-sinamics/', runScripts: 'dangerously', pretendToBeVisual: true });
 const window = dom.window, document = window.document;
 const ev = code => window.eval(code);
+
+console.log('== Tabs: Introduction (rename dari Belajar) ==');
+check('no "Belajar" text anywhere in DOM', !/belajar/i.test(document.body.textContent));
+check('tabs exactly Introduction / Simulasi / Parameter in order', (() => {
+  const labels = [...document.querySelectorAll('nav button')].map(b => b.textContent.trim());
+  return labels.length === 3 && labels[0].includes('Introduction') && labels[1].includes('Simulasi') && labels[2].includes('Parameter');
+})(), [...document.querySelectorAll('nav button')].map(b => b.textContent.trim()).join(' | '));
+check('default tab is Introduction (button + section active)', (() => {
+  const btn = document.querySelector('nav button.active');
+  const sec = document.querySelector('section.tab.active');
+  return btn && btn.dataset.tab === 'introduction' && sec && sec.id === 'tab-introduction';
+})());
+ev("showTab('simulasi')"); ev("showTab('introduction')");
+check('tab switching back to Introduction works', document.querySelector('section.tab.active').id === 'tab-introduction');
 
 console.log('== RPM formula (motor 4 kutub) ==');
 check('50 Hz -> 1500 rpm', ev('syncRPM(50)') === 1500, 'got ' + ev('syncRPM(50)'));
