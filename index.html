@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VFD Trainer — Siemens SINAMICS V20 Style | Belajar Inverter</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a222c; --panel2:#222e3a; --line:#33465c;
+    --text:#e8eef4; --muted:#9db2c6; --accent:#00a19a; --green:#2ee66b;
+    --amber:#ffb020; --blue:#3ea6ff; --red:#ff5252;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(135deg,#141c26,#1d2836);border-bottom:3px solid var(--accent);padding:16px 20px}
+  header h1{margin:0;font-size:22px}
+  header h1 span{color:var(--accent)}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  nav{display:flex;gap:8px;padding:12px 20px 0;flex-wrap:wrap}
+  nav button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px 8px 0 0;padding:10px 16px;font-size:14.5px;cursor:pointer}
+  nav button.active{background:var(--panel);border-bottom:1px solid var(--panel);color:#fff;font-weight:700}
+  main{padding:20px;max-width:1150px;margin:0 auto}
+  section.tab{display:none;background:var(--panel);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:20px}
+  section.tab.active{display:block}
+  h2{margin-top:0;font-size:19px}
+  h3{color:var(--blue);margin:22px 0 8px}
+  p,li{line-height:1.55;font-size:14.5px}
+  .muted{color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h4{margin:6px 0 4px;font-size:15px}
+  .card p{margin:4px 0;font-size:13.5px;color:var(--muted)}
+  .card .num{font-size:26px;font-weight:800;color:var(--accent)}
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+  th,td{border:collapse:collapse;border:1px solid var(--line);padding:7px 10px;text-align:left}
+  th{background:var(--panel2)}
+  code{background:#0b0f14;padding:1px 6px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--amber)}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+  .btn.green{background:#128a3e}
+  .btn.red{background:#b3261e}
+  .btn.small{padding:5px 10px;font-size:12.5px}
+  .btn.sel{outline:2px solid var(--amber)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+  .status{font-weight:700}
+  .status.run{color:var(--green)} .status.stop{color:var(--amber)} .status.fault{color:var(--red)}
+  .note{background:#13202e;border-left:4px solid var(--blue);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+  .warn{background:#2e1f10;border-left:4px solid var(--amber);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}
+  details summary{cursor:pointer;font-weight:600;color:var(--blue);font-size:14.5px}
+  details[open] summary{margin-bottom:8px}
+  input[type=number]{background:#0b0f14;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:90px;font-size:14px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  /* BOP panel ala SINAMICS V20 */
+  .simgrid{display:grid;grid-template-columns:340px 1fr;gap:16px;margin:14px 0}
+  @media(max-width:820px){.simgrid{grid-template-columns:1fr}}
+  .bop{background:#20262b;border:2px solid #4a5560;border-radius:12px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+  .bop h4{margin:0 0 10px;font-size:13px;color:#9db2c6;letter-spacing:1px}
+  .bop .disp{background:#06130c;border:2px solid #1d3a28;border-radius:8px;padding:10px 12px;text-align:center;margin-bottom:12px}
+  .bop .disp .big{font-family:ui-monospace,Menlo,monospace;font-size:40px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;line-height:1.1}
+  .bop .disp .unit{font-size:13px;color:#7fd8a4}
+  .bop .disp.fault .big{color:var(--red)}
+  .bop .row{display:flex;gap:8px;margin:8px 0}
+  .bop .row .btn{flex:1;padding:12px 8px;font-size:15px}
+  .bop label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
+  .bop .val{font-weight:700;color:#fff}
+  .motorbox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+  .motorbox svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto}
+  .motorbox .rotor{transform-box:fill-box;transform-origin:center}
+  .motorbox.running .rotor{animation:spin linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  .meter{background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}
+  .meter .mv{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .meter .ml{font-size:12px;color:var(--muted)}
+  .faultbox{display:none;background:#2e1010;border:1px solid var(--red);border-radius:10px;padding:12px 14px;margin:12px 0}
+  .faultbox.show{display:block}
+  .faultbox h4{margin:0 0 6px;color:var(--red)}
+  .faultbox p{margin:4px 0;font-size:14px}
+  .preset{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>VFD Trainer — <span>Siemens SINAMICS V20</span> Style</h1>
+  <p>Belajar inverter / VFD pelan-pelan: frekuensi → kecepatan motor, setting parameter, dan troubleshooting. Bukan software resmi Siemens — untuk edukasi.</p>
+</header>
+<nav>
+  <button data-tab="belajar" class="active">📖 Belajar</button>
+  <button data-tab="simulasi">⚡ Simulasi</button>
+  <button data-tab="parameter">⚙️ Parameter</button>
+</nav>
+<main>
+
+<!-- ============ BELAJAR ============ -->
+<section id="tab-belajar" class="tab active">
+  <h2>Belajar — 1 konsep dulu</h2>
+  <p class="muted">Baca 1 kartu, coba di tab Simulasi, baru lanjut. Jangan buru-buru.</p>
+  <div class="cards">
+    <div class="card">
+      <div class="num">1</div>
+      <h4>Apa itu VFD?</h4>
+      <p>VFD (Variable Frequency Drive) = inverter. Alat yang mengatur <b>kecepatan motor AC</b> dengan mengubah frekuensi listrik.</p>
+      <p>Contoh: motor konveyor di pabrik — mau pelan saat isi barang, kencang saat kosong. Itu kerja VFD.</p>
+    </div>
+    <div class="card">
+      <div class="num">2</div>
+      <h4>Frekuensi → kecepatan</h4>
+      <p>Rumus motor 4 kutub: <code>n = 120 × f / 4</code>. Jadi 50 Hz → 1500 rpm, 25 Hz → 750 rpm.</p>
+      <p>Contoh: setpoint 25 Hz di BOP, motor jalan setengah kecepatan.</p>
+    </div>
+    <div class="card">
+      <div class="num">3</div>
+      <h4>Accel / Decel</h4>
+      <p><code>P1120</code> = waktu naik (accel), <code>P1121</code> = waktu turun (decel). Motor tidak langsung loncat ke kecepatan target.</p>
+      <p>Contoh: accel 10 detik — motor 0 → 50 Hz pelan-pelan selama 10 detik, jadi tidak njepret.</p>
+    </div>
+  </div>
+  <div class="note"><b>Ingat:</b> VFD bukan softstarter. Softstarter cuma bantu start pelan; VFD bisa atur kecepatan terus-menerus selama motor jalan.</div>
+  <details>
+    <summary>Kenapa pabrik pakai VFD?</summary>
+    <p>3 alasan: hemat listrik (kipas/pompa pelan saat beban kecil), motor awet (start pelan, tidak ada hentakan), dan kecepatan bisa diatur sesuai produksi.</p>
+    <p>Contoh: pompa air — malam hari kebutuhan kecil, VFD turunkan ke 30 Hz, listrik ikut hemat.</p>
+  </details>
+  <details>
+    <summary>Apa itu BOP?</summary>
+    <p>BOP (Basic Operator Panel) = panel kecil di depan VFD SINAMICS V20. Ada display angka, tombol RUN / STOP, dan tombol naik-turun frekuensi. Di trainer ini, panel abu-abu di tab Simulasi itu tiruan BOP-nya.</p>
+  </details>
+  <p><a href="#" onclick="showTab('simulasi');return false;">Lanjut ke Simulasi →</a></p>
+</section>
+
+<!-- ============ SIMULASI ============ -->
+<section id="tab-simulasi" class="tab">
+  <h2>Simulasi — Panel BOP SINAMICS V20</h2>
+  <p class="muted">Motor 3 fasa, 4 kutub, 1,5 kW. Status: <span id="simStatus" class="status stop">STOP</span></p>
+
+  <div class="preset">
+    <span class="muted" style="align-self:center">Contoh cepat:</span>
+    <button class="btn secondary small" onclick="applyPreset('konveyor')">🏭 Konveyor</button>
+    <button class="btn secondary small" onclick="applyPreset('pompa')">💧 Pompa</button>
+    <button class="btn secondary small" onclick="applyPreset('kipas')">🌀 Kipas</button>
+  </div>
+
+  <div class="simgrid">
+    <div class="bop">
+      <h4>SINAMICS V20 — BOP</h4>
+      <div class="disp" id="bopDisp">
+        <div class="big" id="bopBig">0.0</div>
+        <div class="unit" id="bopUnit">Hz — output</div>
+      </div>
+      <div class="row">
+        <button class="btn small secondary" onclick="cycleDisp()">Hz / RPM / A</button>
+      </div>
+      <div class="row">
+        <button class="btn green" onclick="pressRun()">▶ RUN</button>
+        <button class="btn red" onclick="pressStop()">■ STOP</button>
+      </div>
+      <div class="row">
+        <button class="btn secondary" onclick="pressReset()">RESET fault</button>
+      </div>
+      <label>Setpoint frekuensi: <span class="val" id="fSetVal">25.0 Hz</span></label>
+      <input type="range" id="fSet" min="0" max="50" step="0.5" value="25" oninput="setFreq(this.value)">
+      <div class="row">
+        <button class="btn secondary small" onclick="bumpFreq(-5)">−5 Hz</button>
+        <button class="btn secondary small" onclick="bumpFreq(-1)">−1 Hz</button>
+        <button class="btn secondary small" onclick="bumpFreq(1)">+1 Hz</button>
+        <button class="btn secondary small" onclick="bumpFreq(5)">+5 Hz</button>
+      </div>
+      <label>Beban (<span id="loadName">konveyor</span>): <span class="val" id="loadVal">50%</span></label>
+      <input type="range" id="load" min="0" max="100" step="5" value="50" oninput="setLoad(this.value)">
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Accel <code>P1120</code> = <span id="accShow">10</span> dtk · Decel <code>P1121</code> = <span id="decShow">10</span> dtk · Max <code>P1082</code> = <span id="maxShow">50</span> Hz</p>
+    </div>
+
+    <div class="motorbox" id="motorBox">
+      <svg viewBox="0 0 200 150">
+        <rect x="55" y="45" width="90" height="60" rx="10" fill="#33465c" stroke="#8fa8bf" stroke-width="2"/>
+        <circle cx="100" cy="75" r="26" fill="#1a222c" stroke="#8fa8bf" stroke-width="2"/>
+        <g class="rotor" id="rotor">
+          <line x1="100" y1="75" x2="100" y2="53" stroke="#2ee66b" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="75" x2="119" y2="86" stroke="#2ee66b" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="75" x2="81" y2="86" stroke="#2ee66b" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="100" cy="75" r="6" fill="#ffb020"/>
+        </g>
+        <line x1="145" y1="75" x2="185" y2="75" stroke="#8fa8bf" stroke-width="6"/>
+        <text x="100" y="130" fill="#9db2c6" font-size="11" text-anchor="middle">Motor 3 fasa · 4 kutub · 1,5 kW</text>
+      </svg>
+      <div class="meters">
+        <div class="meter"><div class="mv" id="mHz">0.0</div><div class="ml">Hz output</div></div>
+        <div class="meter"><div class="mv" id="mRpm">0</div><div class="ml">RPM motor</div></div>
+        <div class="meter"><div class="mv" id="mAmp">0.0</div><div class="ml">Arus (A)</div></div>
+      </div>
+      <p class="muted" id="motorNote" style="font-size:13px">Motor diam. Tekan RUN.</p>
+    </div>
+  </div>
+
+  <div class="faultbox" id="faultBox">
+    <h4 id="faultCode">F0001</h4>
+    <p id="faultCause"></p>
+    <p id="faultFix"></p>
+  </div>
+
+  <h3>Coba bikin trip (biar hafal fault-nya)</h3>
+  <ul>
+    <li><b>F0001 Overload:</b> beban 100%, frekuensi 10 Hz, tekan RUN, tunggu beberapa detik. Motor pelan tapi beban berat = kipas motor tidak cukup mendinginkan.</li>
+    <li><b>F0002 Overvoltage:</b> di tab Parameter set <code>P1121</code> = 1 detik, jalan di 50 Hz, lalu tekan STOP. Motor berhenti terlalu cepat, energi balik ke VFD.</li>
+    <li>Setelah trip, tekan <b>RESET</b> — tapi betulkan dulu penyebabnya, kalau tidak nanti trip lagi.</li>
+  </ul>
+
+  <h3>PLC + VFD — nyambungnya gimana?</h3>
+  <div class="note">
+    PLC Siemens (misal S7-1200) jadi otaknya, VFD jadi penggerak motornya.<br>
+    • <code>Q0.0 PLC → DI0 VFD (terminal 5)</code>: perintah RUN / STOP.<br>
+    • <code>AQ PLC → AI0 VFD (terminal 3–4)</code>: 0–10 V = setpoint kecepatan (0 V = 0 Hz, 10 V = 50 Hz). Bisa juga 4–20 mA.<br>
+    • <code>VFD → PLC</code>: sinyal balik "motor jalan" dan "fault" ke input PLC.<br>
+    Contoh: sensor bilang konveyor penuh → PLC matikan Q0.0 → VFD STOP → motor berhenti pelan sesuai P1121.
+  </div>
+</section>
+
+<!-- ============ PARAMETER ============ -->
+<section id="tab-parameter" class="tab">
+  <h2>Parameter — yang sering diutak-atik</h2>
+  <p class="muted">Ini parameter beneran SINAMICS V20 (nomor P-nya asli). Ubah, tekan Terapkan, lalu cek efeknya di tab Simulasi.</p>
+  <table>
+    <tr><th>Parameter</th><th>Arti singkat</th><th>Nilai</th><th>Contoh</th></tr>
+    <tr><td><code>P1080</code></td><td>Frekuensi minimum</td><td><input type="number" id="p1080" value="0" min="0" max="50" step="1"> Hz</td><td>0 Hz = motor bisa berhenti total.</td></tr>
+    <tr><td><code>P1082</code></td><td>Frekuensi maksimum</td><td><input type="number" id="p1082" value="50" min="10" max="100" step="1"> Hz</td><td>Set 40 Hz = motor tidak bisa lebih dari 40 Hz walau setpoint 50 Hz.</td></tr>
+    <tr><td><code>P1120</code></td><td>Waktu accel (naik)</td><td><input type="number" id="p1120" value="10" min="0.5" max="60" step="0.5"> dtk</td><td>Pompa besar: 10 dtk biar tidak njepret.</td></tr>
+    <tr><td><code>P1121</code></td><td>Waktu decel (turun)</td><td><input type="number" id="p1121" value="10" min="0.5" max="60" step="0.5"> dtk</td><td>1 dtk + beban berat = bisa trip F0002.</td></tr>
+    <tr><td><code>P0304</code></td><td>Tegangan rated motor</td><td><input type="number" id="p0304" value="400" min="200" max="480" step="10"> V</td><td>Motor nameplate 400 V / 3 fasa.</td></tr>
+    <tr><td><code>P0305</code></td><td>Arus rated motor</td><td><input type="number" id="p0305" value="3.4" min="0.5" max="10" step="0.1"> A</td><td>Arus di atas ini terus-menerus = overload.</td></tr>
+    <tr><td><code>P0307</code></td><td>Daya rated motor</td><td><input type="number" id="p0307" value="1.5" min="0.1" max="10" step="0.1"> kW</td><td>1,5 kW sesuai nameplate.</td></tr>
+    <tr><td><code>P0310</code></td><td>Frekuensi rated motor</td><td><input type="number" id="p0310" value="50" min="50" max="60" step="1"> Hz</td><td>Indonesia: 50 Hz.</td></tr>
+    <tr><td><code>P0311</code></td><td>Kecepatan rated motor</td><td><input type="number" id="p0311" value="1450" min="500" max="3000" step="10"> rpm</td><td>4 kutub: ~1450 rpm (di bawah 1500 karena slip).</td></tr>
+  </table>
+  <div class="toolbar">
+    <button class="btn" onclick="applyParams()">Terapkan parameter</button>
+    <button class="btn secondary" onclick="resetParams()">Kembali ke standar</button>
+    <span id="paramMsg" class="muted"></span>
+  </div>
+  <div class="warn"><b>Hati-hati di VFD asli:</b> ubah parameter hanya saat motor STOP, dan catat nilai lama. Salah set P0305 (arus rated) bisa bikin proteksi tidak jalan.</div>
+</section>
+
+</main>
+<script>
+/* ===== Model VFD — pure logic, bisa dites tanpa DOM ===== */
+var P = {P1080:0, P1082:50, P1120:10, P1121:10, P0304:400, P0305:3.4, P0307:1.5, P0310:50, P0311:1450};
+var DEFAULT_P = JSON.parse(JSON.stringify(P));
+var sim = {running:false, fOut:0, fSet:25, load:50, current:0, fault:null, overloadT:0, dispMode:0};
+var FAULTS = {
+  F0001:{cause:'Overload — arus motor di atas batas terlalu lama.', fix:'Perbaiki: turunkan beban, naikkan frekuensi (biar kipas motor mendinginkan), atau naikkan P1120. Lalu tekan RESET.'},
+  F0002:{cause:'Overvoltage — motor berhenti terlalu cepat, energi balik menaikkan tegangan DC bus.', fix:'Perbaiki: naikkan P1121 (decel lebih pelan). Lalu tekan RESET.'}
+};
+
+function syncRPM(f){ return Math.round(1500 * f / 50); } // motor 4 kutub, 50 Hz = 1500 rpm sinkron
+function clampFreq(f){ return Math.max(P.P1080, Math.min(P.P1082, f)); }
+function targetCurrent(f, load){
+  // Arus naik kalau beban besar; di frekuensi rendah, arus yang sama lebih berbahaya (kipas motor pelan).
+  var loadF = load / 100;
+  return P.P0305 * (0.2 + 0.8 * loadF) * (0.7 + 0.3 * (f / 50));
+}
+function overloadLimit(f){ return P.P0305 * (0.6 + 0.4 * (f / 50)); } // batas aman turun saat frekuensi rendah
+function wouldOvervolt(fOut, decel){ return fOut > 30 && decel < 3; }
+
+function setFault(code){
+  sim.fault = code; sim.running = false;
+  var box = document.getElementById('faultBox');
+  if(box){
+    document.getElementById('faultCode').textContent = code + ' — ' + (code==='F0001'?'Overload':'Overvoltage');
+    document.getElementById('faultCause').textContent = FAULTS[code].cause;
+    document.getElementById('faultFix').textContent = FAULTS[code].fix;
+    box.classList.add('show');
+  }
+  updateStatus();
+}
+function clearFault(){
+  sim.fault = null; sim.overloadT = 0;
+  var box = document.getElementById('faultBox');
+  if(box) box.classList.remove('show');
+  updateStatus();
+}
+
+function vfdTick(dt){
+  dt = dt || 0.1;
+  var target = (sim.running && !sim.fault) ? clampFreq(sim.fSet) : 0;
+  var ramp = (target > sim.fOut) ? P.P1120 : P.P1121;
+  var rate = 50 / Math.max(ramp, 0.5); // Hz per detik
+  var step = rate * dt;
+  if (sim.fOut < target) sim.fOut = Math.min(target, sim.fOut + step);
+  else if (sim.fOut > target) sim.fOut = Math.max(target, sim.fOut - step);
+  // Arus mengikuti output, dengan smoothing
+  var tc = (sim.fOut > 0.5) ? targetCurrent(sim.fOut, sim.load) : 0;
+  sim.current += (tc - sim.current) * Math.min(1, dt * 3);
+  // Overload: arus di atas batas aman -> hitung waktu, trip setelah 3 detik
+  if (sim.running && !sim.fault && sim.current > overloadLimit(sim.fOut) * 1.1){
+    sim.overloadT += dt;
+    if (sim.overloadT >= 3) setFault('F0001');
+  } else {
+    sim.overloadT = Math.max(0, sim.overloadT - dt);
+  }
+  if (typeof document !== 'undefined') render();
+}
+
+function render(){
+  var rpm = syncRPM(sim.fOut);
+  var mHz = document.getElementById('mHz'), mRpm = document.getElementById('mRpm'), mAmp = document.getElementById('mAmp');
+  if(mHz) mHz.textContent = sim.fOut.toFixed(1);
+  if(mRpm) mRpm.textContent = rpm;
+  if(mAmp) mAmp.textContent = sim.current.toFixed(1);
+  var big = document.getElementById('bopBig'), unit = document.getElementById('bopUnit'), disp = document.getElementById('bopDisp');
+  if(big){
+    if (sim.fault){ big.textContent = sim.fault; unit.textContent = 'FAULT — tekan RESET'; disp.classList.add('fault'); }
+    else {
+      disp.classList.remove('fault');
+      if (sim.dispMode === 0){ big.textContent = sim.fOut.toFixed(1); unit.textContent = 'Hz — output'; }
+      else if (sim.dispMode === 1){ big.textContent = rpm; unit.textContent = 'RPM motor'; }
+      else { big.textContent = sim.current.toFixed(1); unit.textContent = 'A — arus motor'; }
+    }
+  }
+  var box = document.getElementById('motorBox');
+  if(box){
+    box.classList.toggle('running', sim.fOut > 0.5 && !sim.fault);
+    var rotor = document.getElementById('rotor');
+    if(rotor) rotor.style.animationDuration = (rpm > 0 ? Math.max(0.3, 900 / rpm).toFixed(2) : '0') + 's';
+  }
+  var note = document.getElementById('motorNote');
+  if(note){
+    note.textContent = sim.fault ? 'TRIP — ' + sim.fault + '. Betulkan penyebabnya, lalu RESET.'
+      : sim.running ? 'Motor jalan ' + rpm + ' rpm di ' + sim.fOut.toFixed(1) + ' Hz, arus ' + sim.current.toFixed(1) + ' A.'
+      : (sim.fOut > 0.5 ? 'Motor melambat…' : 'Motor diam. Tekan RUN.');
+  }
+  updateStatus();
+}
+function updateStatus(){
+  var el = document.getElementById('simStatus');
+  if(!el) return;
+  if (sim.fault){ el.textContent = 'FAULT ' + sim.fault; el.className = 'status fault'; }
+  else if (sim.running){ el.textContent = 'RUN'; el.className = 'status run'; }
+  else { el.textContent = 'STOP'; el.className = 'status stop'; }
+}
+
+/* ===== UI actions ===== */
+function showTab(name){
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === name); });
+  document.querySelectorAll('section.tab').forEach(function(s){ s.classList.toggle('active', s.id === 'tab-' + name); });
+}
+document.querySelectorAll('nav button').forEach(function(b){
+  b.addEventListener('click', function(){ showTab(b.dataset.tab); });
+});
+function pressRun(){
+  if (sim.fault) return;
+  sim.running = true; updateStatus();
+}
+function pressStop(){
+  if (!sim.running) return;
+  if (wouldOvervolt(sim.fOut, P.P1121)){ sim.running = false; setFault('F0002'); return; }
+  sim.running = false; updateStatus();
+}
+function pressReset(){ if (sim.fault) clearFault(); }
+function cycleDisp(){ sim.dispMode = (sim.dispMode + 1) % 3; render(); }
+function setFreq(v){
+  sim.fSet = clampFreq(parseFloat(v));
+  var el = document.getElementById('fSetVal'); if(el) el.textContent = sim.fSet.toFixed(1) + ' Hz';
+  var s = document.getElementById('fSet'); if(s && parseFloat(s.value) !== sim.fSet) s.value = sim.fSet;
+}
+function bumpFreq(d){ setFreq(sim.fSet + d); var s = document.getElementById('fSet'); if(s) s.value = sim.fSet; }
+function setLoad(v){
+  sim.load = Math.max(0, Math.min(100, parseFloat(v)));
+  var el = document.getElementById('loadVal'); if(el) el.textContent = sim.load + '%';
+}
+function applyPreset(kind){
+  var presets = {
+    konveyor:{f:30, load:70, acc:10, dec:10, name:'konveyor'},
+    pompa:{f:45, load:60, acc:5, dec:5, name:'pompa'},
+    kipas:{f:50, load:40, acc:15, dec:15, name:'kipas'}
+  };
+  var pr = presets[kind]; if(!pr) return;
+  P.P1120 = pr.acc; P.P1121 = pr.dec;
+  document.getElementById('p1120').value = pr.acc; document.getElementById('p1121').value = pr.dec;
+  setFreq(pr.f); setLoad(pr.load);
+  var s = document.getElementById('fSet'); if(s) s.value = sim.fSet;
+  var l = document.getElementById('load'); if(l) l.value = sim.load;
+  document.getElementById('loadName').textContent = pr.name;
+  document.getElementById('accShow').textContent = pr.acc; document.getElementById('decShow').textContent = pr.dec;
+  showTab('simulasi');
+}
+function applyParams(){
+  function num(id, min, max, fb){ var v = parseFloat(document.getElementById(id).value); if(isNaN(v)) v = fb; return Math.max(min, Math.min(max, v)); }
+  P.P1080 = num('p1080', 0, 50, 0);
+  P.P1082 = num('p1082', 10, 100, 50);
+  P.P1120 = num('p1120', 0.5, 60, 10);
+  P.P1121 = num('p1121', 0.5, 60, 10);
+  P.P0304 = num('p0304', 200, 480, 400);
+  P.P0305 = num('p0305', 0.5, 10, 3.4);
+  P.P0307 = num('p0307', 0.1, 10, 1.5);
+  P.P0310 = num('p0310', 50, 60, 50);
+  P.P0311 = num('p0311', 500, 3000, 1450);
+  if (P.P1080 > P.P1082) P.P1080 = P.P1082;
+  setFreq(sim.fSet);
+  document.getElementById('fSet').max = P.P1082;
+  document.getElementById('accShow').textContent = P.P1120;
+  document.getElementById('decShow').textContent = P.P1121;
+  document.getElementById('maxShow').textContent = P.P1082;
+  document.getElementById('paramMsg').textContent = 'Parameter diterapkan. Cek di tab Simulasi.';
+  render();
+}
+function resetParams(){
+  P = JSON.parse(JSON.stringify(DEFAULT_P));
+  ['p1080','p1082','p1120','p1121','p0304','p0305','p0307','p0310','p0311'].forEach(function(id){
+    document.getElementById(id).value = P[id.toUpperCase()];
+  });
+  document.getElementById('fSet').max = 50;
+  document.getElementById('accShow').textContent = P.P1120;
+  document.getElementById('decShow').textContent = P.P1121;
+  document.getElementById('maxShow').textContent = P.P1082;
+  document.getElementById('paramMsg').textContent = 'Kembali ke nilai standar.';
+  render();
+}
+function resetSim(){
+  sim = {running:false, fOut:0, fSet:25, load:50, current:0, fault:null, overloadT:0, dispMode:0};
+  P = JSON.parse(JSON.stringify(DEFAULT_P));
+  var box = document.getElementById('faultBox'); if(box) box.classList.remove('show');
+  render();
+}
+if (typeof window !== 'undefined'){
+  window.VFD = {P:P, sim:sim};
+  window.syncRPM = syncRPM; window.clampFreq = clampFreq; window.targetCurrent = targetCurrent;
+  window.overloadLimit = overloadLimit; window.wouldOvervolt = wouldOvervolt;
+  window.vfdTick = vfdTick; window.resetSim = resetSim; window.showTab = showTab;
+  window.pressRun = pressRun; window.pressStop = pressStop; window.pressReset = pressReset;
+  window.setFreq = setFreq; window.setLoad = setLoad; window.applyPreset = applyPreset;
+  window.applyParams = applyParams;
+}
+setInterval(function(){ vfdTick(0.1); }, 100);
+render();
+</script>
+</body>
+</html>
